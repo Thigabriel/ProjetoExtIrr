@@ -16,11 +16,11 @@ A irrigação dispara por **horário programado**. Nesta fase do projeto não h�
 |---|---|
 | ESP32 (DevKit, chip USB-serial CH340) | ✅ em uso |
 | Sensor de umidade capacitivo | ⏸ fora de escopo nesta fase — irrigação roda só por horário, sem sensor |
-| Válvula solenoide (via relé) | 🔲 ainda não montado — mockada pelo LED onboard (GPIO2) |
+| Válvula solenoide (via relé) | ✅ testada com a válvula física — relé no GPIO2 |
 | RTC externo (DS3231) | 🔲 ainda não montado — horário obtido por NTP via Wi-Fi |
 | Tela LCD 16x2 com adaptador I2C (PCF8574) | 🔲 temporária — mostra o IP do site; SDA no GPIO21, SCL no GPIO22. Será trocada por uma tela gráfica com QR code |
 
-Quando o hardware real chegar (válvula, RTC, e eventualmente o sensor), os pontos de mock ficam isolados em `src/main.cpp` (`VALVE_PIN`) — trocar o acionamento sem mexer no resto do firmware.
+O acionamento da válvula fica isolado em `src/main.cpp` (`VALVE_PIN`): para trocar o pino ou o tipo de relé, basta mexer ali.
 
 ## Build e gravação
 
@@ -54,7 +54,7 @@ pio run -t uploadfs   # precisa de uma pasta data/ (pode ser vazia) na raiz do p
 | `/admin/irrigate` | POST | abre a válvula imediatamente pela duração configurada (sujeito a cooldown/orçamento) |
 | `/admin/stop` | POST | fecha a válvula agora (parada de emergência) |
 
-O SSID e a senha do Wi-Fi local, assim como a URL e o token do Apps Script, ficam em `include/CloudConfig.h`, que não é versionado: copie `include/CloudConfig.example.h` para `include/CloudConfig.h` e preencha antes de compilar. Siga [docs/GOOGLE_SHEETS_SETUP.md](docs/GOOGLE_SHEETS_SETUP.md) para publicar o endpoint. Credenciais padrão do AP do ESP32: `Irrigacao-Comunitaria` / `irrigacao`.
+O SSID e a senha do Wi-Fi local, assim como a URL e o token do Apps Script, ficam em `include/CloudConfig.h`, que não é versionado. Se esse arquivo ainda não existir, a build cria uma cópia a partir de `include/CloudConfig.example.h`; edite o arquivo gerado antes de gravar no ESP32. Siga [docs/GOOGLE_SHEETS_SETUP.md](docs/GOOGLE_SHEETS_SETUP.md) para publicar o endpoint. Credenciais padrão do AP do ESP32: `Irrigacao-Comunitaria` / `irrigacao`.
 
 QR codes prontos pra impressão em `docs/`: `qr-wifi.png` (conecta na rede) e `qr-status.png` (abre a página de status).
 
@@ -82,14 +82,20 @@ include/          contratos de dados/rotas compartilhados entre os módulos
   CloudConfig.example.h  modelo das credenciais (Wi-Fi, URL e token do Apps Script); copiar para CloudConfig.h
   CloudHistory.h  fila/cache do histórico cloud
 src/
-  main.cpp        integra os módulos: setup/loop, mock de válvula, rotinas de segurança
+  main.cpp        integra os módulos: setup/loop, acionamento da válvula, rotinas de segurança
   irrigation_logic.*  decisão de irrigação (horário), função pura
   storage.cpp     implementação da persistência de configuração em SPIFFS
   cloud_history.cpp envio assíncrono e cache do Google Sheets
   lcd_display.cpp escrita na tela LCD (I2C), com detecção automática do endereço
   web_server.*    rotas HTTP, páginas HTML
-docs/             QR codes pra impressão
+docs/             QR codes pra impressão, diagramas e guia da planilha
 ```
+
+Os diagramas de arquitetura, execução, estados da irrigação e casos de uso
+estão em [docs/diagramas_sistema.pdf](docs/diagramas_sistema.pdf); o fonte
+editável em LaTeX está em [docs/diagramas_sistema.tex](docs/diagramas_sistema.tex).
+Para regenerar o PDF com o `pdflatex` instalado, execute
+`pdflatex -output-directory=docs docs/diagramas_sistema.tex` na raiz do projeto.
 
 ## Limitações conhecidas
 

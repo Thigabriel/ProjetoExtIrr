@@ -1,0 +1,272 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=1.1cm]{geometry}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, shapes.misc, fit, calc}
+\usepackage{pdflscape}
+\usepackage{microtype}
+\pagestyle{empty}
+
+\definecolor{greenDark}{HTML}{245F3D}
+\definecolor{greenMid}{HTML}{3D8B5B}
+\definecolor{greenPale}{HTML}{E8F3EB}
+\definecolor{bluePale}{HTML}{EAF1F8}
+\definecolor{blueDark}{HTML}{315D83}
+\definecolor{amberPale}{HTML}{FFF4D9}
+\definecolor{redPale}{HTML}{FBE9E7}
+\definecolor{grayPale}{HTML}{F1F3F2}
+\definecolor{ink}{HTML}{26332B}
+
+\tikzset{
+  >=Latex,
+  block/.style={draw=greenDark, fill=greenPale, rounded corners=2mm,
+    align=center, text width=3.3cm, minimum height=1.15cm, inner sep=5pt,
+    font=\small, text=ink},
+  module/.style={block, fill=bluePale, draw=blueDark},
+  external/.style={block, fill=grayPale, draw=ink},
+  process/.style={draw=blueDark, fill=bluePale, rounded corners=2mm,
+    align=center, text width=10.5cm, minimum height=0.85cm, inner sep=5pt,
+    font=\small, text=ink},
+  decision/.style={diamond, draw=greenDark, fill=greenPale,
+    aspect=2.2, align=center, text width=2.5cm, inner sep=1pt,
+    font=\small, text=ink},
+  action/.style={draw=greenDark, fill=greenPale, rounded corners=2mm,
+    align=center, text width=3.7cm, minimum height=0.9cm, inner sep=4pt,
+    font=\small, text=ink},
+  bad/.style={draw=red!70!black, fill=redPale, rounded corners=2mm,
+    align=center, text width=3.7cm, minimum height=0.85cm, inner sep=4pt,
+    font=\small, text=ink},
+  state/.style={draw=blueDark, fill=bluePale, rounded corners=3mm,
+    align=center, text width=4.0cm, minimum height=1.25cm, inner sep=6pt,
+    font=\small, text=ink},
+  stateActive/.style={state, draw=greenDark, fill=greenPale, line width=1pt},
+  stateLimit/.style={state, draw=red!70!black, fill=redPale},
+  usecase/.style={ellipse, draw=blueDark, fill=bluePale,
+    align=center, text width=3.3cm, minimum height=1.0cm, inner sep=4pt,
+    font=\small, text=ink},
+  arrow/.style={->, thick, draw=ink},
+  relation/.style={->, thick, draw=blueDark},
+  label/.style={fill=white, inner sep=1.5pt, font=\scriptsize, text=ink}
+}
+
+\newcommand{\diagramtitle}[2]{%
+  \begin{center}
+    {\Large\bfseries\color{greenDark}#1}\\[2pt]
+    {\small #2}
+  \end{center}
+  \vspace{2mm}
+}
+
+\begin{document}
+
+\begin{landscape}
+\diagramtitle{Diagrama de Blocos da Arquitetura do Software}
+  {Visão dos módulos do firmware, interfaces de comunicação e componentes externos}
+\centering
+\begin{tikzpicture}[node distance=8mm and 9mm]
+  \node[external, text width=3.5cm] (browser) at (-4.2,3.7)
+    {\textbf{Operador}\\Navegador web\\Painel \texttt{/status} ou \texttt{/remote}};
+  \node[external, text width=3.5cm] (router) at (-4.2,0.7)
+    {\textbf{Rede Wi-Fi local}\\DHCP e acesso ao painel completo};
+
+  \node[module, text width=3.8cm] (web) at (2.7,3.8)
+    {\textbf{\texttt{web\_server.cpp}}\\Rotas HTTP e páginas HTML\\Status, configuração, irrigar e parar};
+  \node[module, text width=3.8cm] (cloud) at (8.3,3.8)
+    {\textbf{\texttt{cloud\_history.cpp}}\\Fila limitada (32 eventos), envio assíncrono\\e cache do histórico};
+  \node[block, text width=4.1cm] (main) at (5.5,1.0)
+    {\textbf{\texttt{main.cpp} — orquestração}\\Setup/loop, Wi-Fi/AP, NTP, GPIO2\\temporizador, cooldown e orçamento diário};
+  \node[module, text width=3.4cm] (logic) at (1.7,-1.3)
+    {\textbf{\texttt{irrigation\_logic.cpp}}\\Compara horários ativos\\com hora e minuto atuais};
+  \node[module, text width=3.4cm] (storage) at (5.5,-1.3)
+    {\textbf{\texttt{storage.cpp}}\\Carrega e salva configuração\\em SPIFFS};
+  \node[module, text width=3.4cm] (lcd) at (9.3,-1.3)
+    {\textbf{\texttt{lcd\_display.cpp}}\\Inicializa LCD I²C e\\mostra endereço ou estado offline};
+
+  \node[external, text width=3.7cm] (sheets) at (15.2,4.3)
+    {\textbf{Google Sheets}\\Endpoint Apps Script\\Histórico persistente};
+  \node[external, text width=3.7cm] (ntp) at (15.2,2.0)
+    {\textbf{Servidores NTP}\\Sincronização do relógio\\via Wi-Fi local};
+  \node[external, text width=3.7cm] (valve) at (15.2,-0.4)
+    {\textbf{Atuador mock}\\LED onboard GPIO2\\representa a válvula};
+  \node[external, text width=3.7cm] (screen) at (15.2,-2.3)
+    {\textbf{LCD 16×2 I²C}\\SDA GPIO21 / SCL GPIO22};
+
+  \draw[rounded corners=3mm, draw=greenDark, thick]
+    (-0.55,5.25) rectangle (11.25,-2.45);
+  \node[anchor=north west, text=greenDark, font=\bfseries\small]
+    at (-0.35,5.2) {ESP32 — firmware Arduino};
+
+  \draw[arrow] (browser.east) -- node[label, above] {HTTP} (web.west);
+  \draw[arrow] (router.east) -- node[label, above] {Wi-Fi / IP} (main.west);
+  \draw[arrow] (web.south east) -- (main.north west);
+  \draw[<->, thick, draw=ink] (main.south west) -- (logic.north east);
+  \draw[<->, thick, draw=ink] (main.south) -- (storage.north);
+  \draw[arrow] (main.north east) -- (cloud.south west);
+  \draw[arrow] (cloud.west) -- node[label, above] {cache JSON} (web.east);
+  \draw[arrow] (main.south east) -- (lcd.north west);
+  \draw[arrow] (main.east) -- node[label, above] {GPIO2} (valve.west);
+  \draw[arrow] (lcd.east) -- node[label, above] {I²C} (screen.west);
+  \draw[arrow] (cloud.east) -- node[label, above] {HTTPS} (sheets.west);
+  \draw[arrow] (ntp.west) -- (main.north east);
+\end{tikzpicture}
+
+\vfill
+{\footnotesize Fonte: \texttt{src/main.cpp}, módulos em \texttt{src/}, contratos em \texttt{include/}.}
+\end{landscape}
+
+\clearpage
+\diagramtitle{Fluxograma de Execução}
+  {Sequência de inicialização e ciclo contínuo executados pelo ESP32}
+\centering
+\begin{tikzpicture}[node distance=5mm]
+  \node[draw=greenDark, fill=greenPale, ellipse, minimum width=2cm,
+    minimum height=7mm, font=\small] (start) at (0,0) {Início / reset};
+  \node[process, below=of start] (setup) {\textbf{\texttt{setup()}}: inicia Serial e GPIO2 fechado; carrega configuração do SPIFFS; inicializa LCD; ativa AP + Wi-Fi cliente; inicia NTP, fila cloud e servidor HTTP};
+  \node[process, below=of setup] (loop) {\textbf{\texttt{loop()}} contínuo: atualiza válvula (timeout), atualiza LCD/IP e verifica se o relógio sincronizou};
+  \node[decision, below=8mm of loop] (tick) {Passou\\1 segundo?};
+  \node[decision, below=9mm of tick] (clock) {Hora\\válida?};
+  \node[decision, below=9mm of tick] (match) {Horário ativo\\bate com HH:MM\\e não foi avaliado?};
+  \node[decision, below=9mm of match] (safe) {Válvula fechada\\e cooldown\\encerrado?};
+  \node[decision, below=9mm of safe] (budget) {Orçamento diário\\permite a duração?};
+  \node[action, below=9mm of budget] (open) {Limita a duração ao teto; abre válvula; soma orçamento; registra evento};
+  \node[draw=ink, fill=grayPale, ellipse, minimum width=2.2cm,
+    minimum height=7mm, font=\small, below=of open] (repeat) {Próximo ciclo};
+
+  \node[action, right=17mm of clock, yshift=7mm] (noClock) {Agendamento suspenso; segue o loop};
+  \node[action, right=17mm of tick] (noTick) {Ainda não avaliar; segue o loop};
+  \node[action, right=17mm of match, yshift=-7mm] (noMatch) {Sem horário novo; segue o loop};
+  \node[bad, right=17mm of safe] (blockedCool) {Registra \texttt{BLOCKED\_COOLDOWN}; não abre};
+  \node[bad, right=17mm of budget] (blockedBudget) {Registra \texttt{BLOCKED\_DAILY\_BUDGET}; não abre};
+
+  \draw[arrow] (start) -- (setup);
+  \draw[arrow] (setup) -- (loop);
+  \draw[arrow] (loop) -- (clock);
+  \draw[arrow] (tick) -- node[label, left] {sim} (clock);
+  \draw[arrow] (tick.east) -- node[label, above] {não} (noTick.west);
+  \draw[arrow] (clock) -- node[label, left] {sim} (match);
+  \draw[arrow] (clock.east) -- node[label, above] {não} (noClock.west);
+  \draw[arrow] (match) -- node[label, left] {sim} (safe);
+  \draw[arrow] (match.east) -- node[label, above] {não} (noMatch.west);
+  \draw[arrow] (safe) -- node[label, left] {sim} (budget);
+  \draw[arrow] (safe.east) -- node[label, above] {não} (blockedCool.west);
+  \draw[arrow] (budget) -- node[label, left] {sim} (open);
+  \draw[arrow] (budget.east) -- node[label, above] {não} (blockedBudget.west);
+  \draw[arrow] (open) -- (repeat);
+
+  \coordinate (railTop) at ($(noClock.east)+(1cm,0)$);
+  \coordinate (railTick) at ($(noTick.east)+(1cm,0)$);
+  \coordinate (railMatch) at ($(noMatch.east)+(1cm,0)$);
+  \coordinate (railCool) at ($(blockedCool.east)+(1cm,0)$);
+  \coordinate (railBottom) at ($(blockedBudget.east)+(1cm,0)$);
+  \draw[arrow] (noClock.east) -- (railTop);
+  \draw[arrow] (noTick.east) -- (railTick);
+  \draw[arrow] (noMatch.east) -- (railMatch);
+  \draw[arrow] (blockedCool.east) -- (railCool);
+  \draw[arrow] (blockedBudget.east) -- (railBottom);
+  \draw[arrow] (railTop) -- (railBottom);
+  \draw[arrow] (railBottom) |- (repeat.east);
+  \draw[arrow] (repeat.west) -| ([xshift=-15mm]loop.west) |- (loop.west);
+\end{tikzpicture}
+
+\vfill
+{\footnotesize A irrigação agendada exige hora válida via NTP. O acionamento manual chega pela rota HTTP e aplica as mesmas travas de cooldown e orçamento.}
+
+\clearpage
+\begin{landscape}
+\diagramtitle{Diagrama de Máquina de Estados Finitos}
+  {Estados do controle de irrigação e transições relevantes do atuador}
+\centering
+\begin{tikzpicture}[node distance=12mm and 16mm]
+  \node[draw=ink, fill=ink, circle, inner sep=3pt] (initial) at (-1.5,0) {};
+  \node[stateActive, text width=4.5cm] (ready) at (2.5,0)
+    {\textbf{Monitorando}\\Válvula fechada. Agenda avaliada quando o relógio NTP é válido. Tentativas acima do saldo diário são bloqueadas e registradas.};
+  \node[stateActive, text width=4.0cm] (watering) at (8.5,0)
+    {\textbf{Irrigando}\\GPIO2 ligado pelo tempo permitido; o acionamento pode ser interrompido por parada de emergência.};
+  \node[state, text width=4.0cm] (cooldown) at (8.5,-3.6)
+    {\textbf{Cooldown}\\Válvula fechada. Tentativas são bloqueadas e registradas até o fim do intervalo.};
+  \node[stateLimit, text width=4.5cm] (limit) at (2.5,-3.6)
+    {\textbf{Orçamento diário atingido}\\Acionamentos que excedem o saldo são bloqueados até o próximo dia.};
+
+  \draw[arrow] (initial) -- (ready.west);
+  \draw[arrow, bend left=13] (ready.north east) to
+    node[label, above] {\shortstack{horário ativo + NTP válido\\ou pedido manual; travas atendidas}} (watering.north west);
+  \draw[arrow] (watering.south) -- node[label, right, align=left]
+    {\shortstack{tempo termina ou\\POST \texttt{/admin/stop}\\fecha a válvula; parada é registrada}} (cooldown.north);
+  \draw[arrow] (cooldown.west) to[bend left=18]
+    node[label, right, align=left] {cooldown expirou\\e há saldo diário} (ready.south east);
+  \draw[arrow] (cooldown.south west) to[bend right=12]
+    node[label, below] {cota esgotada} (limit.south east);
+  \draw[arrow] (limit.north) -- node[label, left] {novo dia / cota reiniciada} (ready.south);
+
+  \node[draw=ink, fill=grayPale, rounded corners=2mm, align=left,
+    text width=11.5cm, font=\scriptsize, inner sep=5pt] at (6.0,-5.5)
+    {\textbf{Regras}: duração máxima de 5 min por acionamento; cooldown começa após o fechamento; irrigação manual não depende de horário programado; não há sensor de umidade nesta fase.};
+\end{tikzpicture}
+
+\vfill
+{\footnotesize Os bloqueios são registrados no histórico cloud sempre que o evento consegue entrar na fila.}
+\end{landscape}
+
+\clearpage
+\begin{landscape}
+\diagramtitle{Diagrama de Casos de Uso (UML)}
+  {Interações do operador com a interface web servida pelo ESP32}
+\centering
+\begin{tikzpicture}[node distance=8mm and 10mm]
+  \node[draw=ink, fill=white, circle, minimum size=5mm] (head) at (-2.0,0.1) {};
+  \draw[thick] (-2.0,0.05) -- (-2.0,-0.8);
+  \draw[thick] (-2.55,-0.25) -- (-1.45,-0.25);
+  \draw[thick] (-2.0,-0.8) -- (-2.5,-1.5);
+  \draw[thick] (-2.0,-0.8) -- (-1.5,-1.5);
+  \node[align=center, font=\small, below=1mm] at (-2.0,-1.5) {Operador};
+
+  \draw[rounded corners=3mm, thick, draw=greenDark]
+    (0,-4.2) rectangle (14.3,3.0);
+  \node[anchor=north west, text=greenDark, font=\bfseries]
+    at (0.25,2.8) {Sistema de irrigação — interface web no ESP32};
+
+  \node[usecase, text width=3.5cm] (status) at (3.0,1.7)
+    {Usar tela de status local\\(\texttt{/status})};
+  \node[usecase, text width=3.5cm] (remote) at (3.0,-1.6)
+    {Usar painel completo\\(\texttt{/remote})};
+
+  \node[usecase, text width=3.5cm] (monitor) at (10.8,2.0)
+    {Ver válvula, hora, rede\\e última irrigação};
+  \node[usecase, text width=3.5cm] (irrigate) at (10.8,0.9)
+    {Acionar irrigação manual};
+  \node[usecase, text width=3.5cm] (stop) at (10.8,-0.3)
+    {Parar irrigação\\(emergência)};
+  \node[usecase, text width=3.5cm] (history) at (10.8,-1.5)
+    {Consultar histórico\\Google Sheets};
+  \node[usecase, text width=3.5cm] (schedules) at (10.8,-2.55)
+    {Configurar horários e\\duração automática};
+  \node[usecase, text width=3.5cm] (manualdur) at (10.8,-3.6)
+    {Configurar duração\\manual};
+
+  \draw[relation] (-1.4,-0.15) -- (status.west);
+  \draw[relation] (-1.4,-0.55) -- (remote.west);
+  \draw[arrow, dashed] (status.east) -- node[label, above] {\texttt{<<include>>}} (monitor.west);
+  \draw[arrow, dashed] (irrigate.west) to[bend right=12]
+    node[label, above] {\texttt{<<extend>>}} (status.east);
+  \draw[arrow, dashed] (stop.west) to[bend left=12]
+    node[label, below] {\texttt{<<extend>>}} (status.east);
+  \draw[arrow, dashed] (remote.east) -- node[label, above] {\texttt{<<include>>}} (history.west);
+  \draw[arrow, dashed] (schedules.west) to[bend right=14]
+    node[label, above] {\texttt{<<extend>>}} (remote.east);
+  \draw[arrow, dashed] (manualdur.west) to[bend left=14]
+    node[label, below] {\texttt{<<extend>>}} (remote.east);
+
+  \node[draw=ink, fill=amberPale, rounded corners=2mm, align=left,
+    text width=13.2cm, font=\scriptsize, inner sep=5pt] at (7.15,-5.05)
+    {Relações tracejadas: \texttt{<<include>>} aponta da tela à função; \texttt{<<extend>>} aponta da ação opcional à tela. Status é acessível pela rede AP; o painel completo, pela rede local via Wi-Fi. Na fase atual, as rotas não exigem autenticação. As ações estão sujeitas às travas de segurança.};
+\end{tikzpicture}
+
+\vfill
+{\footnotesize Casos de uso derivados das rotas e páginas em \texttt{src/web\_server.cpp} e \texttt{include/Routes.h}.}
+\end{landscape}
+
+\end{document}
