@@ -86,6 +86,7 @@ O repositório no GitHub é público, então a senha do Wi-Fi e o token da plani
 | Tela LCD mostrando o IP | Testado no ESP32 real |
 | Firmware compila sem erros | Verificado |
 | Firmware novo com a válvula física (relé no GPIO2) | Testado e funcionando |
+| Acionamento com transistor e válvula | Testado e funcionando (informado pelo Gabriel em 30/11/2026) |
 | Páginas `/status` e `/remote` | Testadas com dados simulados e no ESP32 real |
 | Script da planilha | Testado com uma planilha simulada, fora do Google |
 
@@ -95,9 +96,15 @@ O repositório no GitHub é público, então a senha do Wi-Fi e o token da plani
 - **Versões das bibliotecas fixadas** no `platformio.ini`, para a build não quebrar num computador novo.
 - **Diagramas do sistema** (arquitetura, execução, estados da irrigação e casos de uso) em `docs/diagramas_sistema.pdf`, com o fonte em LaTeX.
 
+## 8. Acionamento da válvula por transistor
+
+O relé avulso ligado direto no GPIO atracava fraco. Agora o GPIO2 aciona um transistor BC337, que liga a bobina do relé; a válvula de 12 V tem fonte separada. O pino no código continua o mesmo (`VALVE_PIN = 2`). O circuito de referência está em [montagem_protoboard.png](montagem_protoboard.png) e a descrição das ligações, no README.
+
+**Aviso sobre o orçamento diário:** ao abrir a válvula, o firmware soma a duração programada (limitada ao teto), não o tempo realmente aberto. A parada de emergência não devolve o restante. O contador fica na RAM e zera ao reiniciar e à meia-noite.
+
 ## Situação atual
 
-Software e eletrônica concluídos. Falta só a montagem física e a instalação hidráulica na horta.
+Software e eletrônica concluídos. Falta só a montagem física e a instalação hidráulica na horta. Além disso, falta imprimir a caixa do circuito.
 
 Melhorias possíveis no futuro (fora do escopo atual):
 

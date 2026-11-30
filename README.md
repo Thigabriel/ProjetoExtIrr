@@ -16,11 +16,24 @@ A irrigação dispara por **horário programado**. Nesta fase do projeto não h�
 |---|---|
 | ESP32 (DevKit, chip USB-serial CH340) | ✅ em uso |
 | Sensor de umidade capacitivo | ⏸ fora de escopo nesta fase — irrigação roda só por horário, sem sensor |
-| Válvula solenoide (via relé) | ✅ testada com a válvula física — relé no GPIO2 |
+| Válvula solenoide (via relé) | ✅ testada com a válvula física — GPIO2 aciona o relé por um transistor |
 | RTC externo (DS3231) | 🔲 ainda não montado — horário obtido por NTP via Wi-Fi |
 | Tela LCD 16x2 com adaptador I2C (PCF8574) | 🔲 temporária — mostra o IP do site; SDA no GPIO21, SCL no GPIO22. Será trocada por uma tela gráfica com QR code |
 
 O acionamento da válvula fica isolado em `src/main.cpp` (`VALVE_PIN`): para trocar o pino ou o tipo de relé, basta mexer ali.
+
+### Acionamento da válvula
+
+O relé avulso ligado direto no GPIO atracava fraco; por isso, a bobina é acionada por um transistor.
+
+- **Controle:** GPIO2 → 470 Ω → base do BC337 (NPN); 10 kΩ da base ao GND; emissor no GND.
+- **Bobina do relé:** coletor em um lado e 3V3 no outro; 1N4007 em paralelo com a bobina (faixa no 3V3).
+- **Alimentação:** 470 µF e 100 nF entre 3V3 e GND.
+- **Válvula de 12 V DC:** fonte separada, com fusível de 1 A no positivo, pelos contatos COM e NA do relé; 1N4007 nos terminais da válvula (faixa no +).
+
+![Acionamento do relé e da válvula pelo ESP32 na protoboard](docs/montagem_protoboard.png)
+
+Este é o circuito de referência do desenho. O acionamento com transistor foi testado com a válvula e funcionou.
 
 ## Build e gravação
 
@@ -64,7 +77,7 @@ Sem sensor de umidade nesta fase, a irrigação roda só por horário programado
 
 - **Teto absoluto de duração** (`MAX_IRRIGATION_DURATION_MIN`, 5 minutos) — nenhum acionamento, agendado ou manual, ultrapassa esse valor. A interface aceita frações, como `0,167` minuto (aproximadamente 10 segundos).
 - **Cooldown entre acionamentos** (`IRRIGATION_COOLDOWN_SEC`, 10s nesta fase de testes) — bloqueia um novo acionamento enquanto a válvula ainda está aberta ou logo depois dela fechar.
-- **Orçamento diário de água** (`DAILY_WATER_BUDGET_SEC`, 900s) — soma o tempo de válvula aberta no dia; ao atingir o teto, novos acionamentos são recusados até o dia seguinte.
+- **Orçamento diário de água** (`DAILY_WATER_BUDGET_SEC`, 900s) — ao abrir a válvula, soma a duração **programada** (já limitada ao teto de duração), não o tempo em que ela ficou realmente aberta; a parada de emergência não devolve o restante. Um acionamento que faria a soma passar do limite é recusado. O contador fica na RAM: zera à meia-noite e também se o ESP32 reiniciar.
 - **Parada de emergência** (`/admin/stop`) — fecha a válvula imediatamente, independente do que estiver em andamento.
 - **Fila cloud limitada a 32 eventos em RAM** — se a rede/endpoint ficar indisponível, os eventos aguardam reenvio; a fila não sobrevive a uma reinicialização.
 
