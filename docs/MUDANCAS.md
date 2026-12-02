@@ -86,7 +86,7 @@ O repositório no GitHub é público, então a senha do Wi-Fi e o token da plani
 | Tela LCD mostrando o IP | Testado no ESP32 real |
 | Firmware compila sem erros | Verificado |
 | Firmware novo com a válvula física (relé no GPIO2) | Testado e funcionando |
-| Acionamento com transistor e válvula | Testado e funcionando (informado pelo Gabriel em 30/11/2026) |
+| Acionamento com transistor e válvula | Testado e funcionando (30/11/2026) |
 | Páginas `/status` e `/remote` | Testadas com dados simulados e no ESP32 real |
 | Script da planilha | Testado com uma planilha simulada, fora do Google |
 
@@ -104,7 +104,7 @@ O relé avulso ligado direto no GPIO atracava fraco. Agora o GPIO2 aciona um tra
 
 ## Situação atual
 
-Software e eletrônica concluídos. Falta só a montagem física e a instalação hidráulica na horta. Além disso, falta imprimir a caixa do circuito.
+Software e eletrônica concluídos. Falta imprimir a caixa e montar o circuito nela. A instalação hidráulica na horta é de outro grupo.
 
 Melhorias possíveis no futuro (fora do escopo atual):
 
